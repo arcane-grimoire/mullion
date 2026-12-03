@@ -42,6 +42,35 @@ struct NodeView: View {
             ScrollView {
                 LazyVStack(alignment: stack.align.horizontal, spacing: stack.spacing.map { CGFloat($0) }) { children(stack) }
             }
+        case .grid(let stack, let columns):
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: stack.spacing.map { CGFloat($0) },
+                                                         alignment: .topLeading), count: columns),
+                      alignment: stack.align.horizontal, spacing: stack.spacing.map { CGFloat($0) }) { children(stack) }
+        case .group(let title, let stack):
+            GroupBox(title) {
+                VStack(alignment: stack.align.horizontal, spacing: stack.spacing.map { CGFloat($0) }) { children(stack) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(4)
+            }
+        case .tabs(let stack, let selected):
+            VStack(alignment: .leading, spacing: stack.spacing.map { CGFloat($0) }) {
+                Picker("Tab", selection: Binding(get: { selected }, set: { panel.select(node.id, tab: $0) })) {
+                    ForEach(stack.children) { tab in
+                        if case .tab(let name, let title, _) = tab.content { Text(title).tag(name) }
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                ForEach(stack.children.filter { if case .tab(selected, _, _) = $0.content { true } else { false } }) {
+                    NodeView(node: $0, panel: panel)
+                }
+            }
+        case .tab(_, _, let stack):
+            VStack(alignment: stack.align.horizontal, spacing: stack.spacing.map { CGFloat($0) }) { children(stack) }
+        case .checkbox(let label, let on):
+            Toggle(label, isOn: Binding(get: { on }, set: { panel.change(node.id, to: $0) }))
+                .toggleStyle(.checkbox)
+                .disabled(!node.events.contains("onChange"))
         case .text(let text, let style):
             Text(text).font(style.font)
         case .button(let title, let disabled, let prominent):
@@ -54,8 +83,15 @@ struct NodeView: View {
             }
             .disabled(disabled)
         case .textField(let value, let placeholder):
-            FieldView(id: node.id, value: value, placeholder: placeholder,
-                      follows: node.events.contains("onChange"), panel: panel)
+            FieldView(kind: .line(placeholder), shown: value, rules: .text(value), follows: follows,
+                      revision: panel.revision, send: { panel.change(node.id, to: $0) },
+                      submit: { panel.submit(node.id, value: $0) })
+        case .numberField(let value, let placeholder):
+            FieldView(kind: .line(placeholder), shown: NumberText.format(value), rules: .number(value), follows: follows,
+                      revision: panel.revision, send: { panel.change(node.id, to: NumberText.parse($0)) })
+        case .textArea(let value):
+            FieldView(kind: .area, shown: value, rules: .text(value), follows: follows,
+                      revision: panel.revision, send: { panel.change(node.id, to: $0) })
         case .symbol(let name, let label):
             Image(systemName: name).accessibilityLabel(label ?? name)
         case .divider: Divider()
@@ -65,33 +101,10 @@ struct NodeView: View {
         }
     }
 
+    private var follows: Bool { node.events.contains("onChange") }
+
     private func children(_ stack: Node.Stack) -> some View {
         ForEach(stack.children) { NodeView(node: $0, panel: panel) }
-    }
-}
-
-/// A text field keeps its own text, so a redraw doesn't disturb the cursor. It takes the script's value when that
-/// changes; with an `onChange`, the script has the last word, so also whenever a redraw leaves the two different.
-private struct FieldView: View {
-    var id: String
-    var value: String
-    var placeholder: String
-    var follows: Bool
-    var panel: Panel
-    @State private var text: String
-
-    init(id: String, value: String, placeholder: String, follows: Bool, panel: Panel) {
-        (self.id, self.value, self.placeholder, self.follows, self.panel) = (id, value, placeholder, follows, panel)
-        _text = State(initialValue: value)
-    }
-
-    var body: some View {
-        TextField(placeholder, text: $text)
-            .textFieldStyle(.roundedBorder)
-            .onChange(of: text) { if text != value { panel.change(id, to: text) } }
-            .onChange(of: value) { if text != value { text = value } }
-            .onChange(of: panel.revision) { if follows && text != value { text = value } }
-            .onSubmit { panel.submit(id, value: text) }
     }
 }
 

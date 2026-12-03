@@ -186,6 +186,79 @@ private func button(_ title: String, _ panel: Panel) throws -> Node {
         #expect(texts(panel.root) == ["null"])
     }
 
+    @Test func formPiecesArriveWithTheirValues() throws {
+        let (_, panel) = try open("""
+        mullion.panel("p", { render: () => ui.column([
+          ui.grid([ui.text("a")], { columns: 40 }), ui.group("Box", [ui.text("b")]),
+          ui.checkbox("Poisoned", { value: true }), ui.numberField({ value: 1.5 }), ui.numberField({ value: null }),
+          ui.numberField({ value: NaN }), ui.textArea({ value: "two\\nlines" }),
+          ui.tabs([ui.tab("one", "One", []), ui.text("not a tab"), ui.tab("two", "Two", [])], { selected: "gone" })]) });
+        """)
+        #expect(panel.error == nil)
+        let c = try #require(panel.root?.children.map(\.content))
+        guard case .grid(_, let columns) = c[0], case .group(let title, let box) = c[1], case .tabs(let tabs, let selected) = c[7]
+        else { Issue.record("\(c)"); return }
+        #expect(columns == 12)
+        #expect(title == "Box" && box.children.count == 1)
+        #expect(c[2] == .checkbox(label: "Poisoned", on: true))
+        #expect(c[3] == .numberField(value: 1.5, placeholder: ""))
+        #expect(c[4] == .numberField(value: nil, placeholder: ""))
+        #expect(c[5] == .numberField(value: nil, placeholder: ""))
+        #expect(c[6] == .textArea(value: "two\nlines"))
+        #expect(tabs.children.count == 2 && selected == "one")
+    }
+
+    @Test func formPiecesTellTheScriptWhatChanged() throws {
+        let (_, panel) = try open("""
+        mullion.panel("p", { state: () => ({ got: [], tab: "a" }), render: (s) => ui.column([
+          ui.text(JSON.stringify(s.got)),
+          ui.checkbox("c", { value: false, onChange: (v) => { s.got.push(v); } }),
+          ui.numberField({ value: 0, onChange: (v) => { s.got.push(v); } }),
+          ui.textArea({ value: "", onChange: (v) => { s.got.push(v); } }),
+          ui.tabs([ui.tab("a", "A", [ui.text("in a")]), ui.tab("b", "B", [ui.text("in b")])],
+                  { selected: s.tab, onSelect: (n) => { s.tab = n; } })]) });
+        """)
+        let ids = try #require(panel.root?.children.map(\.id))
+        panel.change(ids[1], to: true)
+        panel.change(ids[2], to: -3.0)
+        panel.change(ids[2], to: Double?.none)
+        panel.change(ids[3], to: "hi")
+        panel.select(ids[4], tab: "b")
+        #expect(texts(panel.root).first == #"[true,-3,null,"hi"]"#)
+        guard case .tabs(_, let selected) = panel.root?.children[4].content else { Issue.record("no tabs"); return }
+        #expect(selected == "b")
+    }
+
+    @Test func numberTextIsComparedAsANumber() {
+        #expect(NumberText.parse("1.") == 1 && NumberText.parse("1.50") == 1.5 && NumberText.parse("-3") == -3)
+        for text in ["", "-", ".", "-."] { #expect(NumberText.isUnfinished(text), "\(text)") }
+        for text in ["a", "1e5", "--1", "1.2.3", " 1", "inf"] { #expect(!NumberText.allows(text), "\(text)") }
+        #expect(NumberText.format(3) == "3" && NumberText.format(-1.5) == "-1.5" && NumberText.format(nil) == "")
+    }
+
+    @Test(arguments: [0.00001, -0.000000125, 1e15, 1e22, -2.5e30, 0.1, 123456.789, 0])
+    func everyNumberCanBeShownInAField(number: Double) {
+        let text = NumberText.format(number)
+        #expect(NumberText.allows(text), "\(text)")
+        #expect(NumberText.parse(text) == number, "\(text)")
+    }
+
+    @Test func theSheetBuildsCountersAndPipsFromSmallerPieces() throws {
+        let panel = try Shop().script().open("sheet")
+        #expect(panel.error == nil)
+        func plus() throws -> Node { try button("+", panel) }
+        panel.click(try plus().id)
+        #expect(texts(panel.root).contains("7/9"))
+        func luck() -> (id: String, label: String)? {
+            panel.root?.all.lazy.compactMap { n in if case .drawing(let d) = n.content { (n.id, d.label) } else { nil } }.first
+        }
+        let drawing = try #require(luck()).id
+        panel.click(drawing, atX: 11 + 3 * 22, y: 10)
+        #expect(luck()?.label == "Luck: 4 of 5")
+        panel.click(drawing, atX: 11 + 3 * 22, y: 10)
+        #expect(luck()?.label == "Luck: 3 of 5")
+    }
+
     @Test func coloursAreRolesOrHex() {
         #expect(Paint("accent") == .role(.accent))
         #expect(Paint("#ff000080") == .rgba(red: 1, green: 0, blue: 0, alpha: 128.0 / 255))

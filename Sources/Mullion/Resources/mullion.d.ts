@@ -35,6 +35,18 @@ declare const ui: {
   row(children: Child[], props?: Stack): Piece;
   /** A column that scrolls. */
   list(children: Child[], props?: Stack): Piece;
+  /** Pieces in equal columns, filled row by row. */
+  grid(children: Child[], props?: Stack & { columns?: number }): Piece;
+  /** A titled box. */
+  group(title: string, children: Child[], props?: Stack): Piece;
+  /** Shows one of its tabs. Keep which in the panel's state: `selected`, changed by `onSelect`. */
+  tabs(tabs: Child[], props?: Stack & { selected?: string; onSelect?: (name: string) => void }): Piece;
+  tab(name: string, title: string, children: Child[], props?: Stack): Piece;
+  checkbox(label: string, props: Common & { value: boolean; onChange?: (value: boolean) => void }): Piece;
+  /** Only numbers can be typed. `onChange` gets null once it's left empty. */
+  numberField(props: Common & { value: number | null; placeholder?: string; onChange?: (value: number | null) => void }): Piece;
+  /** Text of several lines. */
+  textArea(props: Common & { value: string; onChange?: (value: string) => void }): Piece;
   text(text: string | number, props?: Common & { style?: TextStyle }): Piece;
   button(title: string, props?: Common & { disabled?: boolean; prominent?: boolean; onClick?: () => void }): Piece;
   textField(props: Common & { value: string; placeholder?: string; onChange?: (value: string) => void;

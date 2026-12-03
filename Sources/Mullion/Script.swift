@@ -187,6 +187,11 @@ public final class Panel {
 
     public func click(_ piece: String) { script.send("onClick", to: piece, payload: nil, from: self) }
     public func change(_ piece: String, to value: String) { script.send("onChange", to: piece, payload: .string(value), from: self) }
+    public func change(_ piece: String, to value: Double?) {
+        script.send("onChange", to: piece, payload: value.map(Value.number) ?? .null, from: self)
+    }
+    public func change(_ piece: String, to value: Bool) { script.send("onChange", to: piece, payload: .bool(value), from: self) }
+    public func select(_ piece: String, tab: String) { script.send("onSelect", to: piece, payload: .string(tab), from: self) }
     public func submit(_ piece: String, value: String) { script.send("onSubmit", to: piece, payload: .string(value), from: self) }
 
     public func click(_ piece: String, atX x: Double, y: Double) {

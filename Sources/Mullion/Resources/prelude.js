@@ -26,6 +26,15 @@
     column: container("column"),
     row: container("row"),
     list: container("list"),
+    grid: container("grid"),
+    group: function (title, children, props) { return piece("group", props, { title: String(title), children: children || [] }); },
+    tabs: container("tabs"),
+    tab: function (name, title, children, props) {
+      return piece("tab", props, { name: String(name), key: String(name), title: String(title), children: children || [] });
+    },
+    checkbox: function (label, props) { return piece("checkbox", props, { label: String(label) }); },
+    numberField: function (props) { return piece("numberField", props); },
+    textArea: function (props) { return piece("textArea", props); },
     text: function (text, props) { return piece("text", props, { text: String(text) }); },
     button: function (title, props) { return piece("button", props, { title: String(title) }); },
     textField: function (props) { return piece("textField", props); },

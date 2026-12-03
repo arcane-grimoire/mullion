@@ -13,7 +13,7 @@ let package = Package(
     targets: [
         .target(name: "Mullion", resources: [.copy("Resources/prelude.js"), .copy("Resources/mullion.d.ts")]),
         .target(name: "MullionUI", dependencies: ["Mullion"]),
-        .target(name: "ShopCore", dependencies: ["Mullion"], path: "Examples/Shop/Core", resources: [.copy("shop.js")]),
+        .target(name: "ShopCore", dependencies: ["Mullion"], path: "Examples/Shop/Core", resources: [.copy("shop.js"), .copy("sheet.js")]),
         .executableTarget(name: "ShopApp", dependencies: ["ShopCore", "MullionUI"], path: "Examples/Shop/App"),
         .testTarget(name: "MullionTests", dependencies: ["Mullion", "ShopCore"]),
     ]

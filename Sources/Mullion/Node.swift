@@ -30,6 +30,14 @@ public struct Node: Equatable, Identifiable, Sendable {
 
     public enum Content: Equatable, Sendable {
         case column(Stack), row(Stack), list(Stack)
+        case grid(Stack, columns: Int)
+        case group(title: String, Stack)
+        /// Its children are `tab`s, of which the one named `selected` shows.
+        case tabs(Stack, selected: String)
+        case tab(name: String, title: String, Stack)
+        case checkbox(label: String, on: Bool)
+        case numberField(value: Double?, placeholder: String)
+        case textArea(value: String)
         case text(String, TextStyle)
         case button(title: String, disabled: Bool, prominent: Bool)
         case textField(value: String, placeholder: String)
@@ -49,7 +57,8 @@ public struct Node: Equatable, Identifiable, Sendable {
 
     public var children: [Node] {
         switch content {
-        case .column(let s), .row(let s), .list(let s): s.children
+        case .column(let s), .row(let s), .list(let s), .grid(let s, _), .group(_, let s), .tabs(let s, _), .tab(_, _, let s):
+            s.children
         default: []
         }
     }
@@ -65,21 +74,38 @@ struct RawNode: Decodable {
     var events: [String]
     var children: [RawNode]?
     var spacing, padding, width, height: Double?
-    var align, color, style, text, title, value, placeholder, name, label: String?
+    var align, color, style, text, title, placeholder, name, label, selected: String?
+    var value: Value?
+    var columns: Double?
     var disabled, prominent: Bool?
     var shapes: [RawShape]?
 
     func node() throws -> Node? {
         let content: Node.Content
         var width = width, height = height
+        func stack() throws -> Node.Stack {
+            Node.Stack(spacing: spacing, align: align.flatMap(Alignment.init) ?? .start,
+                       children: try (children ?? []).compactMap { try $0.node() })
+        }
         switch type {
-        case "column", "row", "list":
-            let stack = Node.Stack(spacing: spacing, align: align.flatMap(Alignment.init) ?? .start,
-                                   children: try (children ?? []).compactMap { try $0.node() })
-            content = type == "column" ? .column(stack) : type == "row" ? .row(stack) : .list(stack)
+        case "column": content = .column(try stack())
+        case "row": content = .row(try stack())
+        case "list": content = .list(try stack())
+        case "grid": content = .grid(try stack(), columns: Int(min(max(columns ?? 2, 1), 12)))
+        case "group": content = .group(title: title ?? "", try stack())
+        case "tab": content = .tab(name: name ?? "", title: title ?? "", try stack())
+        case "tabs":
+            var tabs = try stack()
+            // Only tabs can be tabs, and a name that matches none shows the first.
+            let names = tabs.children.compactMap { if case .tab(let name, _, _) = $0.content { name } else { nil } }
+            tabs.children = tabs.children.filter { if case .tab = $0.content { true } else { false } }
+            content = .tabs(tabs, selected: selected.flatMap { names.contains($0) ? $0 : nil } ?? names.first ?? "")
+        case "checkbox": content = .checkbox(label: label ?? "", on: value?.bool ?? false)
+        case "numberField": content = .numberField(value: value?.number, placeholder: placeholder ?? "")
+        case "textArea": content = .textArea(value: value?.string ?? "")
         case "text": content = .text(text ?? "", style.flatMap(TextStyle.init) ?? .body)
         case "button": content = .button(title: title ?? "", disabled: disabled ?? false, prominent: prominent ?? false)
-        case "textField": content = .textField(value: value ?? "", placeholder: placeholder ?? "")
+        case "textField": content = .textField(value: value?.string ?? "", placeholder: placeholder ?? "")
         case "symbol": content = .symbol(name: name ?? "", label: label)
         case "divider": content = .divider
         case "spacer": content = .spacer

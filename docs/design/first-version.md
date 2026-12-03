@@ -49,6 +49,10 @@ These were the builder's calls, not yet agreed.
 - Pieces are known by their `key`, or their place; `false` and `null` keep a place.
 - Functions the host offers take and return plain data. Ones marked as changing things can't be called from `render`.
 - Scripts have no files or network: they reach only what the host offers. There is no permissions system.
+- Pieces: column, row, list, grid, titled group, tabs, text, button, text field, number field, multi-line text,
+  checkbox, symbol, divider, spacer and drawing. Which tab shows is a value the script keeps.
+- Counters and pips aren't pieces: the example sheet builds them from rows, buttons and a drawing.
+- Number fields take only what could be a number, and compare as numbers, so "1." isn't rewritten while typed.
 - A piece of an unknown kind is left out. An error is shown above the last good interface.
 
 ## Known gaps
@@ -58,18 +62,22 @@ These were the builder's calls, not yet agreed.
   hostile script.
 - An app with the hardened runtime needs the `com.apple.security.cs.allow-jit` entitlement for scripts to run at full
   speed.
-- A text field without `onChange` keeps what's typed until the script's value changes, so a script can't clear it by
+- A field without `onChange` keeps what's typed until the script's value changes, so a script can't clear it by
   giving the same value again. The example has no such field, so this wasn't tried in the window.
 - A panel whose `render` always runs away costs the full limit on every redraw, and a change in the host redraws every
   panel.
 - A handler that fails keeps whatever it changed before failing.
-- Building pieces so far: column, row, list, text, button, text field, symbol, divider, spacer and drawing. No grid,
-  image, toggle or picker.
+- No images or pickers.
+- A drawing seems to ignore clicks while its app isn't in front, where a checkbox and tabs didn't. Seen only with the
+  window check's own clicks; not tried with a mouse. It would matter for floating panels.
+- A number field left empty or half-typed isn't sent until it loses the keyboard, so a button clicked meanwhile acts on
+  the old number.
+- A number field takes a dot for the decimal point, whatever the Mac's language.
 - Not tried: VoiceOver on the drawing surface, light appearance, text input methods that compose characters.
 
 ## Trying it
 
-`swift run shop` opens the example. `swift test` covers the core. `MULLION_CHECK=<folder> swift run shop` types and
+`swift run shop` opens the example shop; File > Open Sheet opens its character sheet. `swift test` covers the core. `MULLION_CHECK=<folder> swift run shop` types and
 clicks in the real window, writes pictures to the folder and quits; it takes the keyboard while it runs, and its clicks
 are at fixed places, so a change of layout needs new ones.
 
@@ -81,6 +89,7 @@ are at fixed places, so a change of layout needs new ones.
 
 ## Open
 
+- Where pictures come from, since scripts have no files.
 - What scripts are allowed to do, and how the host grants it.
 - How the drawing surface follows themes and works with accessibility.
 - Which macOS versions to support (Guildhall supports 14 and later).

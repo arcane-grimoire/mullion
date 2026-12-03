@@ -10,11 +10,13 @@ final class Model {
     let shop = Shop()
     let script: Script
     let panel: Panel
+    let sheet: Panel
 
     private init() {
         do {
             script = try shop.script()
             panel = try script.open("shop")
+            sheet = try script.open("sheet")
         } catch {
             fatalError("\(error)")
         }
@@ -30,6 +32,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+private struct OpenSheet: View {
+    @Environment(\.openWindow) private var openWindow
+    var body: some View { Button("Open Sheet") { openWindow(id: "sheet") }.keyboardShortcut("n") }
 }
 
 @main
@@ -52,10 +59,16 @@ struct ShopApp: App {
         }
         .windowResizability(.contentSize)
         .commands {
+            CommandGroup(after: .newItem) { OpenSheet() }
             CommandGroup(after: .undoRedo) {
                 Button("Undo Purchase") { Model.shared.shop.undo() }.keyboardShortcut("z", modifiers: [.command, .option])
                 Button("Redo Purchase") { Model.shared.shop.redo() }.keyboardShortcut("z", modifiers: [.command, .option, .shift])
             }
         }
+
+        Window("Sheet", id: "sheet") {
+            PanelView(panel: Model.shared.sheet).frame(width: 308, height: 420)
+        }
+        .windowResizability(.contentSize)
     }
 }

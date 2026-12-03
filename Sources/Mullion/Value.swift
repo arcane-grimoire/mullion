@@ -37,6 +37,7 @@ public enum Value: Equatable, Sendable, Codable {
     }
 
     public var string: String? { if case .string(let v) = self { v } else { nil } }
+    public var bool: Bool? { if case .bool(let v) = self { v } else { nil } }
     public var number: Double? { if case .number(let v) = self { v } else { nil } }
     public var array: [Value]? { if case .array(let v) = self { v } else { nil } }
     public subscript(key: String) -> Value? { if case .object(let v) = self { v[key] } else { nil } }

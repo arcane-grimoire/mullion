@@ -69,8 +69,10 @@ public final class Shop {
             try buy(arguments.first?.array?.compactMap(\.string) ?? [])
             return .null
         }
-        guard let url = Bundle.module.url(forResource: "shop", withExtension: "js") else { throw MullionError("shop.js is missing") }
-        try script.load(String(contentsOf: url, encoding: .utf8), name: "shop.js")
+        for name in ["shop", "sheet"] {
+            guard let url = Bundle.module.url(forResource: name, withExtension: "js") else { throw MullionError("\(name).js is missing") }
+            try script.load(String(contentsOf: url, encoding: .utf8), name: "\(name).js")
+        }
         onChange = { [weak script] in script?.refresh() }
         return script
     }
