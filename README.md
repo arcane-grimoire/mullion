@@ -11,3 +11,7 @@ swift test
 ```
 
 See `docs/design/first-version.md`.
+
+## License
+
+Apache License 2.0; see `LICENSE`.
