@@ -152,7 +152,7 @@ public final class Script {
 
     private func check() throws {
         if limit.stopped(context) {
-            throw MullionError("The script ran for more than \(timeLimit.formatted()) seconds and was stopped")
+            throw MullionError("The script ran too long and was stopped (the limit is \(timeLimit.formatted()) s)")
         }
         guard let exception = context.exception else { return }
         context.exception = nil

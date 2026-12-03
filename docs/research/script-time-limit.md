@@ -48,8 +48,9 @@ The **next** evaluation is spoiled: it reports "JavaScript execution terminated"
 What works, and Mullion does (`Sources/Mullion/TimeLimit.swift`, with tests): record in the callback that it fired,
 treat that run as failed whatever the exception says, then run an empty script to take what's left over.
 
-Guildhall has this bug today (checked through `ScriptSession`): such a script reports success, the map change it made
-before is kept, and the next, innocent script fails with "JavaScript execution terminated."
+Guildhall had this bug (checked through `ScriptSession`): such a script reported success, the map change it made
+before was kept, and the next, innocent script failed with "JavaScript execution terminated." Fixed the same way on
+2026-12-02.
 
 Mullion's tests also show that the limit starts afresh for each run, and that time the app's own function spends
 computing counts: the script is stopped once it gets control back. Waiting (sleeping) doesn't count.
@@ -63,7 +64,6 @@ second, but `/a*a*b/` ran far past it. We found no upper bound.
 ## Not checked
 
 - Whether other apps rely on the function, or anything Apple has said about it.
-- Whether Guildhall's Modules' Actions and Hooks hit the promise chain bug; only the console's session was tried.
 - Memory use under longer limits.
 
 ## Sources
